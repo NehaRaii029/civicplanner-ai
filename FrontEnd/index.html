@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Civic Planner AI — AI-Powered Decision Intelligence for Smarter Communities</title>
+<meta name="description" content="AI-powered decision intelligence platform helping municipal planners evaluate infrastructure proposals." />
+
+<!-- Leaflet -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Chart.js -->
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<!-- Styles -->
+<link rel="stylesheet" href="assets/css/main.css" />
+<link rel="stylesheet" href="assets/css/components.css" />
+</head>
+<body>
+
+<!-- =================================================================
+     NAVIGATION
+     ================================================================= -->
+<header class="navbar">
+  <div class="navbar__inner">
+    <div class="brand">
+      <span class="brand__mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      </span>
+      Civic Planner <span class="mono" style="color:var(--signal); font-weight:700;">AI</span>
+    </div>
+
+    <nav class="nav-links" id="navLinks">
+      <a href="#" class="nav-link active" data-view="home">Analyze</a>
+      <a href="#" class="nav-link" data-view="dashboard">Dashboard</a>
+      <a href="#" class="nav-link" data-view="history">History</a>
+      <a href="#" class="nav-link" data-view="compare">Compare</a>
+    </nav>
+
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- =================================================================
+     VIEW: HOME / ANALYZE
+     ================================================================= -->
+<main>
+<section class="view active" id="view-home">
+
+  <div class="container hero">
+    <div class="hero__inner">
+      <div>
+        <div class="eyebrow">Decision Intelligence for Local Government</div>
+        <h1 class="hero__title">Know if it belongs there <span>before you build it.</span></h1>
+        <p class="hero__subtitle">Pick a site, choose a project type, enter a budget. Civic Planner AI pulls the surrounding context and reasons through accessibility, risk, and community benefit — in seconds, not weeks.</p>
+
+        <div class="pipeline">
+          <div class="pipeline__step"><span class="pipeline__step-num">01</span> Location</div>
+          <span class="pipeline__arrow">→</span>
+          <div class="pipeline__step"><span class="pipeline__step-num">02</span> Context</div>
+          <span class="pipeline__arrow">→</span>
+          <div class="pipeline__step"><span class="pipeline__step-num">03</span> Reasoning</div>
+          <span class="pipeline__arrow">→</span>
+          <div class="pipeline__step"><span class="pipeline__step-num">04</span> Decision</div>
+        </div>
+
+        <div class="hero__stats">
+          <div>
+            <div class="hero__stat-num" id="statTotal">27</div>
+            <div class="hero__stat-label">Proposals analyzed</div>
+          </div>
+          <div>
+            <div class="hero__stat-num">68.4</div>
+            <div class="hero__stat-label">Avg. suitability score</div>
+          </div>
+          <div>
+            <div class="hero__stat-num">6</div>
+            <div class="hero__stat-label">Project types supported</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-panel">
+        <div class="map-hint"><span class="map-hint__dot"></span> Click anywhere on the map to select a site</div>
+        <div id="map"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container section" id="analyzeSection">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">Step 02 · Proposal Details</div>
+        <h2>Tell us what you're planning</h2>
+        <p>Everything else — nearby schools, transit, roads, existing facilities — is collected automatically.</p>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns: 1fr 1.3fr; gap: 32px;" id="analyzeGrid">
+
+      <!-- Proposal Form -->
+      <div class="card" id="formCard">
+        <form class="form-panel" id="proposalForm">
+
+          <div class="form-group">
+            <label class="form-label">Selected Location</label>
+            <div class="coords-row">
+              <div class="form-group">
+                <input type="text" class="form-control mono" id="latInput" placeholder="Latitude" readonly />
+              </div>
+              <div class="form-group">
+                <input type="text" class="form-control mono" id="lngInput" placeholder="Longitude" readonly />
+              </div>
+            </div>
+            <span class="form-label" id="addressPreview" style="font-weight:400; color:var(--ink-soft);">No location selected yet — click the map above.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Project Type</label>
+            <div class="type-grid" id="typeGrid"></div>
+            <input type="hidden" id="projectTypeInput" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Budget (₹)</label>
+            <input type="number" class="form-control mono" id="budgetInput" placeholder="e.g. 5000000" min="0" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Objective <span style="font-weight:400; color:var(--ink-soft);">(optional)</span></label>
+            <textarea class="form-control" id="objectiveInput" placeholder="e.g. Serve underserved school-age population"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="analyzeBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg>
+            Analyze Proposal
+          </button>
+        </form>
+      </div>
+
+      <!-- Result area: loading / report -->
+      <div id="resultArea">
+        <div class="card empty-state" id="resultEmpty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          <h3 style="margin-bottom:6px; color:var(--ink);">Your decision report will appear here</h3>
+          <p>Select a location and fill in the proposal details to run an analysis.</p>
+        </div>
+
+        <div class="card loading-panel" id="loadingPanel" style="display:none;">
+          <div class="radar">
+            <div class="radar-ring r1"></div>
+            <div class="radar-ring r2"></div>
+          </div>
+          <div class="loading-steps" id="loadingSteps">
+            <div class="loading-step" data-step="0">→ Reverse-geocoding location…</div>
+            <div class="loading-step" data-step="1">→ Querying nearby infrastructure…</div>
+            <div class="loading-step" data-step="2">→ Reasoning with Gemini decision engine…</div>
+            <div class="loading-step" data-step="3">→ Compiling decision report…</div>
+          </div>
+        </div>
+
+        <div id="reportContainer" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- =================================================================
+     VIEW: DASHBOARD
+     ================================================================= -->
+<section class="view" id="view-dashboard">
+  <div class="container section">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">Portfolio Overview</div>
+        <h2>Dashboard</h2>
+        <p>Aggregate view across every proposal analyzed by the platform.</p>
+      </div>
+      <button class="btn btn-outline btn-sm" data-nav="home">+ New Analysis</button>
+    </div>
+
+    <div class="stat-grid" id="statGrid"></div>
+
+    <div class="chart-grid">
+      <div class="card chart-card"><h3>Proposals by Type</h3><canvas id="chartByType"></canvas></div>
+      <div class="card chart-card"><h3>Risk Distribution</h3><canvas id="chartRisk"></canvas></div>
+      <div class="card chart-card"><h3>Community Benefit by Type</h3><canvas id="chartBenefit"></canvas></div>
+      <div class="card chart-card"><h3>Environmental Impact by Type</h3><canvas id="chartEnv"></canvas></div>
+    </div>
+
+    <div class="section-heading" style="margin-top:48px;">
+      <div><h2 style="font-size:1.3rem;">Recent Proposals</h2></div>
+    </div>
+    <div class="card" style="overflow-x:auto;">
+      <table class="data-table" id="recentTable">
+        <thead>
+          <tr><th>Location</th><th>Type</th><th>Suitability</th><th>Risk</th><th>Recommendation</th></tr>
+        </thead>
+        <tbody id="recentTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- =================================================================
+     VIEW: HISTORY
+     ================================================================= -->
+<section class="view" id="view-history">
+  <div class="container section">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">Full Record</div>
+        <h2>Proposal History</h2>
+        <p>Every proposal ever analyzed, filterable by type and recommendation.</p>
+      </div>
+    </div>
+
+    <div class="table-toolbar">
+      <select class="form-control" id="filterType">
+        <option value="">All project types</option>
+      </select>
+      <select class="form-control" id="filterRec">
+        <option value="">All recommendations</option>
+        <option value="approve">Approve</option>
+        <option value="approve_with_modification">Approve with Modification</option>
+        <option value="needs_revision">Needs Revision</option>
+        <option value="reject">Reject</option>
+      </select>
+    </div>
+
+    <div class="card" style="overflow-x:auto;">
+      <table class="data-table" id="historyTable">
+        <thead>
+          <tr><th>Date</th><th>Location</th><th>Type</th><th>Budget</th><th>Suitability</th><th>Recommendation</th></tr>
+        </thead>
+        <tbody id="historyTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- =================================================================
+     VIEW: COMPARE
+     ================================================================= -->
+<section class="view" id="view-compare">
+  <div class="container section">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">Head to Head</div>
+        <h2>Compare Proposals</h2>
+        <p>Pick any two proposals from history to see how they weigh up against each other.</p>
+      </div>
+    </div>
+
+    <div class="compare-selectors">
+      <div class="form-group">
+        <label class="form-label">Proposal A</label>
+        <select class="form-control" id="compareSelectA"></select>
+      </div>
+      <div class="compare-vs">VS</div>
+      <div class="form-group">
+        <label class="form-label">Proposal B</label>
+        <select class="form-control" id="compareSelectB"></select>
+      </div>
+    </div>
+
+    <div id="compareResult"></div>
+  </div>
+</section>
+
+</main>
+
+<!-- Proposal detail modal (used by History) -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal-box" id="detailModalContent">
+    <button class="modal-close" id="detailModalClose">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+    <div id="detailModalBody"></div>
+  </div>
+</div>
+
+<!-- =================================================================
+     FOOTER
+     ================================================================= -->
+<footer class="footer">
+  <div class="container footer__inner">
+    <div>
+      <div class="footer__brand">
+        <span class="brand__mark" style="width:28px;height:28px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        </span>
+        Civic Planner AI
+      </div>
+      <p class="footer__meta">AI-powered decision intelligence for smarter communities.</p>
+    </div>
+    <div class="footer__links">
+      <a href="#">Google Cloud Gen AI Academy · APAC Hackathon</a>
+      <a href="#">Built with Gemini 2.5 Flash</a>
+    </div>
+    <div class="footer__meta">v0.1.0-preview · Dummy data build</div>
+  </div>
+</footer>
+
+<!-- =================================================================
+     FLOATING AI ASSISTANT
+     ================================================================= -->
+<button class="assistant-fab" id="assistantFab" aria-label="Open AI Assistant">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a2 2 0 0 1 2 2v1h1a3 3 0 0 1 3 3v2a3 3 0 0 1-3 3h-1v1a2 2 0 1 1-4 0v-1H9a3 3 0 0 1-3-3v-2a3 3 0 0 1 3-3h1V4a2 2 0 0 1 2-2Z"/><circle cx="9.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="14.5" cy="10.5" r=".5" fill="currentColor"/></svg>
+</button>
+
+<div class="assistant-panel" id="assistantPanel">
+  <div class="assistant-header">
+    <div>
+      <h4>Planning Assistant</h4>
+      <p>Ask about any analyzed proposal</p>
+    </div>
+    <button id="assistantClose">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="assistant-body" id="assistantBody"></div>
+  <div class="chat-suggestions" id="chatSuggestions">
+    <button class="chat-chip" data-q="Which proposal has the highest suitability score?">Highest suitability?</button>
+    <button class="chat-chip" data-q="Summarize all approved proposals">Summarize approved</button>
+    <button class="chat-chip" data-q="Why was a proposal rejected?">Why was one rejected?</button>
+  </div>
+  <div class="assistant-input">
+    <input type="text" id="assistantInput" placeholder="Ask a question…" />
+    <button id="assistantSend" aria-label="Send">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- =================================================================
+     SCRIPTS
+     ================================================================= -->
+<script src="assets/js/api.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/map.js"></script>
+<script src="assets/js/analyze.js"></script>
+<script src="assets/js/dashboard.js"></script>
+<script src="assets/js/history.js"></script>
+<script src="assets/js/compare.js"></script>
+<script src="assets/js/assistant.js"></script>
+</body>
+</html>
