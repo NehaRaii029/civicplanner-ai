@@ -152,35 +152,23 @@ def get_summary_stats() -> dict[str, Any]:
     db = get_db()
 
     total = db.execute("SELECT COUNT(*) AS c FROM proposals").fetchone()["c"]
-    approved = db.execute(
-        """
-        SELECT COUNT(*) AS c
-        FROM proposals
-        WHERE recommendation IN ('Highly Recommended', 'Recommended', 'approve')
-        """
-    ).fetchone()["c"]
-    approved_mod = db.execute(
-        "SELECT COUNT(*) AS c FROM proposals WHERE recommendation = 'approve_with_modification'"
-    ).fetchone()["c"]
-    needs_rev = db.execute(
-        """
-        SELECT COUNT(*) AS c
-        FROM proposals
-        WHERE recommendation IN ('Needs Further Study', 'needs_revision')
-        """
-    ).fetchone()["c"]
-    rejected = db.execute(
-        """
-        SELECT COUNT(*) AS c
-        FROM proposals
-        WHERE recommendation IN ('Not Recommended', 'reject')
-        """
-    ).fetchone()["c"]
+    highly_recommended = _count_by_column("recommendation", "Highly Recommended")
+    recommended = _count_by_column("recommendation", "Recommended")
+    needs_study = _count_by_column("recommendation", "Needs Further Study")
+    not_recommended = _count_by_column("recommendation", "Not Recommended")
 
     avg_row = db.execute(
-        "SELECT COALESCE(ROUND(AVG(suitability), 1), 0) AS avg_suit FROM proposals"
+        """
+        SELECT
+            COALESCE(ROUND(AVG(suitability), 1), 0) AS avg_suit,
+            COALESCE(ROUND(AVG(score_accessibility), 1), 0) AS avg_accessibility,
+            COALESCE(ROUND(AVG(confidence), 1), 0) AS avg_confidence
+        FROM proposals
+        """
     ).fetchone()
     avg_suit: float = avg_row["avg_suit"]
+    avg_accessibility: float = avg_row["avg_accessibility"]
+    avg_confidence: float = avg_row["avg_confidence"]
 
     # Determine dominant risk level.
     risk_rows = db.execute(
@@ -197,10 +185,85 @@ def get_summary_stats() -> dict[str, Any]:
 
     return {
         "total_proposals": total,
-        "approved": approved,
-        "approved_with_modification": approved_mod,
-        "needs_revision": needs_rev,
-        "rejected": rejected,
+        "highly_recommended": highly_recommended,
+        "recommended": recommended,
+        "needs_further_study": needs_study,
+        "not_recommended": not_recommended,
+        "approved": highly_recommended + recommended,
+        "approved_with_modification": 0,
+        "needs_revision": needs_study,
+        "rejected": not_recommended,
         "avg_suitability": avg_suit,
+        "avg_accessibility": avg_accessibility,
+        "avg_confidence": avg_confidence,
         "avg_risk_label": avg_risk,
+    }
+
+
+def get_dashboard_charts() -> dict[str, Any]:
+    """Return Chart.js-ready aggregates computed from SQLite rows."""
+    proposals = get_all_proposals()
+
+    type_labels = {
+        "bus_stop": "Bus Stop",
+        "community_library": "Library",
+        "park": "Park",
+        "ev_charging": "EV Charging",
+        "healthcare_center": "Healthcare",
+        "metro_station": "Metro",
+    }
+    return {
+        "by_type": _distribution(
+            proposals,
+            "project_type",
+            list(type_labels.keys()),
+            label_map=type_labels,
+        ),
+        "risk_distribution": _distribution(
+            proposals,
+            "risk_level",
+            ["Low", "Medium", "High"],
+        ),
+        "community_benefit": _distribution(
+            proposals,
+            "score_community_benefit",
+            ["Very High", "High", "Medium", "Low"],
+        ),
+        "recommendation_distribution": _distribution(
+            proposals,
+            "recommendation",
+            [
+                "Highly Recommended",
+                "Recommended",
+                "Needs Further Study",
+                "Not Recommended",
+            ],
+        ),
+    }
+
+
+def _count_by_column(column: str, value: str) -> int:
+    db = get_db()
+    row = db.execute(
+        f"SELECT COUNT(*) AS c FROM proposals WHERE {column} = ?",
+        (value,),
+    ).fetchone()
+    return int(row["c"])
+
+
+def _distribution(
+    rows: list[dict[str, Any]],
+    key: str,
+    order: list[str],
+    *,
+    label_map: Optional[dict[str, str]] = None,
+) -> dict[str, list[Any]]:
+    counts = {item: 0 for item in order}
+    for row in rows:
+        value = row.get(key)
+        if value in counts:
+            counts[value] += 1
+    return {
+        "labels": [label_map.get(item, item) if label_map else item for item in order],
+        "data": [counts[item] for item in order],
     }

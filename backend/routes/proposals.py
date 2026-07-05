@@ -21,13 +21,39 @@ from pydantic import ValidationError
 
 from dao import proposal_dao
 from models.enums import ProposalStatus
-from models.schemas import AnalyzeRequest, AnalyzeResponse, GeoContext
+from models.schemas import AnalyzeRequest, GeoContext
 from services.gemini_service import GeminiServiceError, analyze_with_gemini
-from services.geo_service import build_geo_context, flatten_nearby
+from services.geo_service import build_geo_context, flatten_nearby, get_client
 
 logger = logging.getLogger(__name__)
 
 proposals_bp = Blueprint("proposals", __name__)
+
+
+@proposals_bp.route("/api/geocode/reverse", methods=["GET"])
+def reverse_geocode():
+    """Return a human-readable address for map-click coordinates."""
+    try:
+        lat = float(request.args.get("lat", ""))
+        lng = float(request.args.get("lng", ""))
+    except ValueError:
+        return jsonify({"error": "lat and lng query parameters are required"}), 400
+
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        return jsonify({"error": "lat/lng out of range"}), 422
+
+    try:
+        data = get_client().reverse_geocode(lat, lng)
+        address = data.get("display_name", f"Location ({lat:.4f}, {lng:.4f})")
+    except Exception:
+        logger.exception("Reverse geocode endpoint failed")
+        address = f"Location ({lat:.4f}, {lng:.4f})"
+
+    return jsonify({
+        "address": address,
+        "latitude": lat,
+        "longitude": lng,
+    })
 
 
 # -------------------------------------------------------------------
@@ -96,12 +122,12 @@ def analyze_proposal():
         "ai_report": ai_report,
         "evidence_used": ai_report["evidenceUsed"],
         "status": ProposalStatus.ANALYZED.value,
-        "score_accessibility": ai_report["accessibilityScore"] / 10,
-        "score_community_benefit": None,
-        "score_environmental_impact": None,
-        "score_traffic_impact": None,
-        "score_economic_impact": None,
-        "score_cost_effectiveness": None,
+        "score_accessibility": ai_report["accessibilityScore"],
+        "score_community_benefit": ai_report["communityBenefit"],
+        "score_environmental_impact": ai_report["environmentalImpact"],
+        "score_traffic_impact": ai_report["trafficImpact"],
+        "score_economic_impact": ai_report["economicImpact"],
+        "score_cost_effectiveness": ai_report["costEffectiveness"],
         "suitability": ai_report["suitabilityScore"],
         "confidence": ai_report["confidenceScore"],
         "risk_level": ai_report["riskLevel"],
@@ -113,13 +139,7 @@ def analyze_proposal():
     saved = proposal_dao.create_proposal(proposal_data)
 
     # -- Return response -------------------------------------------------
-    response = AnalyzeResponse(
-        id=saved["id"],
-        geoContext=geo,
-        aiReport=ai_report,
-        status=ProposalStatus.ANALYZED.value,
-    )
-    return jsonify(response.model_dump(by_alias=True)), 201
+    return jsonify(_format_proposal(saved)), 201
 
 
 # -------------------------------------------------------------------
@@ -195,15 +215,18 @@ def _format_proposal(row: dict) -> dict:
             "confidence": _legacy_confidence(row.get("confidence") or 0),
         },
         "risk_level": row.get("risk_level"),
+        "riskLevel": row.get("risk_level"),
         "recommendation": row.get("recommendation"),
         "reason": row.get("reason"),
         "alternative_suggestion": row.get("alternative_suggestion"),
+        "alternativeSuggestion": row.get("alternative_suggestion"),
         "ai_report": row.get("ai_report"),
         "aiReport": row.get("ai_report"),
         "evidence_used": row.get("evidence_used", []),
         "evidenceUsed": row.get("evidence_used", []),
         "nearby_facilities": row.get("nearby_facilities", []),
         "geo_context": row.get("geo_context", {}),
+        "geoContext": row.get("geo_context", {}),
         "status": row.get("status", "pending"),
     }
 

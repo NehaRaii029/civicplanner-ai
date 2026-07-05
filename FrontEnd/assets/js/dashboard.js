@@ -19,11 +19,13 @@
     const grid = document.getElementById("statGrid");
     grid.innerHTML = [
       statCardHtml(summary.total_proposals, "Total Proposals", true),
-      statCardHtml(summary.approved, "Approved"),
-      statCardHtml(summary.approved_with_modification, "With Modification"),
-      statCardHtml(summary.needs_revision, "Needs Revision"),
-      statCardHtml(summary.rejected, "Rejected"),
+      statCardHtml(summary.highly_recommended || 0, "Highly Recommended"),
+      statCardHtml(summary.recommended || 0, "Recommended"),
+      statCardHtml(summary.needs_further_study || 0, "Needs Further Study"),
+      statCardHtml(summary.not_recommended || 0, "Not Recommended"),
       statCardHtml(summary.avg_suitability, "Avg. Suitability"),
+      statCardHtml(summary.avg_accessibility || 0, "Avg. Accessibility"),
+      statCardHtml(summary.avg_confidence || 0, "Avg. Confidence"),
     ].join("");
   }
 
@@ -41,6 +43,7 @@
 
   async function renderCharts() {
     const data = await window.CivicAPI.getDashboardCharts();
+    Object.values(charts).forEach((chart) => chart.destroy());
 
     charts.byType = new Chart(document.getElementById("chartByType"), {
       type: "bar",
@@ -69,21 +72,22 @@
         labels: data.community_benefit.labels,
         datasets: [{ data: data.community_benefit.data, backgroundColor: "#06B6D4", borderRadius: 8, maxBarThickness: 34 }],
       },
-      options: baseChartOptions({ scales: { x: { grid: { display: false } }, y: { max: 10, grid: { color: "#DCE6F5" } } } }),
+      options: baseChartOptions(),
     });
 
     charts.env = new Chart(document.getElementById("chartEnv"), {
-      type: "line",
+      type: "bar",
       data: {
-        labels: data.environmental_impact.labels,
+        labels: data.recommendation_distribution.labels,
         datasets: [{
-          data: data.environmental_impact.data,
+          data: data.recommendation_distribution.data,
           borderColor: "#2563EB",
           backgroundColor: "rgba(37, 99, 235, 0.08)",
-          fill: true, tension: 0.4, pointBackgroundColor: "#06B6D4", pointRadius: 4,
+          borderRadius: 8,
+          maxBarThickness: 34,
         }],
       },
-      options: baseChartOptions({ scales: { x: { grid: { display: false } }, y: { max: 10, grid: { color: "#DCE6F5" } } } }),
+      options: baseChartOptions(),
     });
   }
 
@@ -104,13 +108,21 @@
     }).join("");
   }
 
+  async function refresh() {
+    await Promise.all([renderStats(), renderCharts(), renderRecentTable()]);
+  }
+
   async function init() {
     if (initialized) return;
     initialized = true;
-    await Promise.all([renderStats(), renderCharts(), renderRecentTable()]);
+    await refresh();
   }
 
   document.addEventListener("civic:view-shown", (e) => {
     if (e.detail.name === "dashboard") init();
+  });
+
+  document.addEventListener("civic:data-updated", () => {
+    if (initialized) refresh();
   });
 })();

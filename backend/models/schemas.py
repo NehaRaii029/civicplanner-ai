@@ -10,7 +10,7 @@ CivicAPI contract so the JSON shapes match 1-to-1.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -71,13 +71,18 @@ class Scores(BaseModel):
 class AIReport(BaseModel):
     suitability_score: int = Field(..., alias="suitabilityScore")
     accessibility_score: int = Field(..., alias="accessibilityScore")
-    community_benefit: str = Field(..., alias="communityBenefit")
-    traffic_impact: str = Field(..., alias="trafficImpact")
-    environmental_impact: str = Field(..., alias="environmentalImpact")
-    economic_impact: str = Field(..., alias="economicImpact")
-    risk_level: str = Field(..., alias="riskLevel")
-    cost_effectiveness: str = Field(..., alias="costEffectiveness")
-    recommendation: str
+    community_benefit: Literal["Very High", "High", "Medium", "Low"] = Field(..., alias="communityBenefit")
+    traffic_impact: Literal["Positive", "Neutral", "Negative"] = Field(..., alias="trafficImpact")
+    environmental_impact: Literal["Positive", "Neutral", "Negative"] = Field(..., alias="environmentalImpact")
+    economic_impact: Literal["High", "Medium", "Low"] = Field(..., alias="economicImpact")
+    risk_level: Literal["Low", "Medium", "High"] = Field(..., alias="riskLevel")
+    cost_effectiveness: Literal["High", "Medium", "Low"] = Field(..., alias="costEffectiveness")
+    recommendation: Literal[
+        "Highly Recommended",
+        "Recommended",
+        "Needs Further Study",
+        "Not Recommended",
+    ]
     reason: str
     evidence_used: list[str] = Field(default_factory=list, alias="evidenceUsed")
     alternative_suggestion: str = Field(..., alias="alternativeSuggestion")

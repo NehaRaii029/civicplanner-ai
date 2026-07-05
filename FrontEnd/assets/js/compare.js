@@ -33,11 +33,20 @@
   }
 
   function metricRowHtml(label, value) {
+    if (typeof value !== "number" || Number.isNaN(value)) {
+      return `
+        <div class="compare-metric-row">
+          <div class="compare-metric-label">${label}</div>
+          <div class="compare-metric-bar"><div class="compare-metric-fill" style="width:100%;"></div></div>
+          <div class="compare-metric-val">${window.CivicUI.escapeHtml(String(value || "N/A"))}</div>
+        </div>
+      `;
+    }
     return `
       <div class="compare-metric-row">
         <div class="compare-metric-label">${label}</div>
-        <div class="compare-metric-bar"><div class="compare-metric-fill" style="width:${(value/10)*100}%;"></div></div>
-        <div class="compare-metric-val">${value.toFixed(1)}</div>
+        <div class="compare-metric-bar"><div class="compare-metric-fill" style="width:${value}%;"></div></div>
+        <div class="compare-metric-val">${Math.round(value)}</div>
       </div>
     `;
   }

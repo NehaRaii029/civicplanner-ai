@@ -188,8 +188,8 @@
     <div class="chart-grid">
       <div class="card chart-card"><h3>Proposals by Type</h3><canvas id="chartByType"></canvas></div>
       <div class="card chart-card"><h3>Risk Distribution</h3><canvas id="chartRisk"></canvas></div>
-      <div class="card chart-card"><h3>Community Benefit by Type</h3><canvas id="chartBenefit"></canvas></div>
-      <div class="card chart-card"><h3>Environmental Impact by Type</h3><canvas id="chartEnv"></canvas></div>
+      <div class="card chart-card"><h3>Community Benefit Distribution</h3><canvas id="chartBenefit"></canvas></div>
+      <div class="card chart-card"><h3>Recommendation Distribution</h3><canvas id="chartEnv"></canvas></div>
     </div>
 
     <div class="section-heading" style="margin-top:48px;">
@@ -225,10 +225,10 @@
       </select>
       <select class="form-control" id="filterRec">
         <option value="">All recommendations</option>
-        <option value="approve">Approve</option>
-        <option value="approve_with_modification">Approve with Modification</option>
-        <option value="needs_revision">Needs Revision</option>
-        <option value="reject">Reject</option>
+        <option value="Highly Recommended">Highly Recommended</option>
+        <option value="Recommended">Recommended</option>
+        <option value="Needs Further Study">Needs Further Study</option>
+        <option value="Not Recommended">Not Recommended</option>
       </select>
     </div>
 
@@ -302,7 +302,7 @@
       <a href="#">Google Cloud Gen AI Academy · APAC Hackathon</a>
       <a href="#">Built with Gemini 2.5 Flash</a>
     </div>
-    <div class="footer__meta">v0.1.0-preview · Dummy data build</div>
+    <div class="footer__meta">v0.1.0-preview · Live API build</div>
   </div>
 </footer>
 

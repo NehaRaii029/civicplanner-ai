@@ -14,10 +14,20 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-# Load .env file if present (development convenience).
-load_dotenv()
-
 BASE_DIR = Path(__file__).resolve().parent
+
+# Load backend/.env explicitly so startup works from any launch directory.
+load_dotenv(BASE_DIR / ".env")
+
+
+def _database_path() -> str:
+    raw_path = os.getenv("DATABASE_PATH")
+    if not raw_path:
+        return str(BASE_DIR / "db" / "civic_planner.db")
+    if raw_path == ":memory:":
+        return raw_path
+    path = Path(raw_path)
+    return str(path if path.is_absolute() else BASE_DIR / path)
 
 
 class Config:
@@ -26,13 +36,12 @@ class Config:
 
     # -- Flask core ----------------------------------------------------------
     SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-insecure-key-change-me")
-    DEBUG: bool = os.getenv("FLASK_DEBUG", "0") == "1"
+    FLASK_ENV: str = os.getenv("FLASK_ENV", "development")
+    FLASK_DEBUG: str = os.getenv("FLASK_DEBUG", "0")
+    DEBUG: bool = FLASK_DEBUG == "1"
 
     # -- Database ------------------------------------------------------------
-    DATABASE_PATH: str = os.getenv(
-        "DATABASE_PATH",
-        str(BASE_DIR / "db" / "civic_planner.db"),
-    )
+    DATABASE_PATH: str = _database_path()
 
     # -- OpenStreetMap -------------------------------------------------------
     NOMINATIM_BASE_URL: str = os.getenv(
@@ -68,12 +77,12 @@ class Config:
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
     GEMINI_TEMPERATURE: float = float(os.getenv("GEMINI_TEMPERATURE", "0.2"))
-    GEMINI_MAX_TOKENS: int = int(os.getenv("GEMINI_MAX_TOKENS", "2048"))
-    GEMINI_MAX_RETRIES: int = int(os.getenv("GEMINI_MAX_RETRIES", "2"))
+    GEMINI_MAX_TOKENS: int = int(os.getenv("GEMINI_MAX_TOKENS", "4096"))
+    GEMINI_MAX_RETRIES: int = int(os.getenv("GEMINI_MAX_RETRIES", "3"))
 
 
 class DevelopmentConfig(Config):
-    DEBUG = True
+    DEBUG = Config.DEBUG
 
 
 class ProductionConfig(Config):
@@ -83,6 +92,7 @@ class ProductionConfig(Config):
 class TestingConfig(Config):
     TESTING = True
     DATABASE_PATH = ":memory:"
+    DEBUG = False
 
 
 # Map name → class for the factory to look up.

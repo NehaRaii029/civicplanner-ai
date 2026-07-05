@@ -48,8 +48,9 @@
   }
 
   function riskTone(risk) {
-    if (risk === "low") return "success";
-    if (risk === "medium") return "warning";
+    const normalized = String(risk || "").toLowerCase();
+    if (normalized === "low") return "success";
+    if (normalized === "medium") return "warning";
     return "danger";
   }
 

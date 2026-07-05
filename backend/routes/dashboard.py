@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from flask import Blueprint, jsonify
 
-from dao.proposal_dao import get_summary_stats
+from dao.proposal_dao import get_dashboard_charts, get_summary_stats
 
 dashboard_bp = Blueprint("dashboard", __name__)
 
@@ -22,3 +22,9 @@ def dashboard_summary():
     """Return aggregate statistics across all proposals."""
     stats = get_summary_stats()
     return jsonify(stats)
+
+
+@dashboard_bp.route("/api/dashboard/charts", methods=["GET"])
+def dashboard_charts():
+    """Return Chart.js-ready aggregate data across all proposals."""
+    return jsonify(get_dashboard_charts())

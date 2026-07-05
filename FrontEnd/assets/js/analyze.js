@@ -57,8 +57,7 @@
   // ---------------------------------------------------------------
   // Report rendering
   // ---------------------------------------------------------------
-  const SCORE_LABELS = {
-    accessibility: "Accessibility",
+  const ASSESSMENT_LABELS = {
     community_benefit: "Community Benefit",
     environmental_impact: "Environmental Impact",
     traffic_impact: "Traffic Impact",
@@ -85,13 +84,22 @@
     `;
   }
 
-  function scoreBarHtml(key, value) {
-    const pct = (value / 10) * 100;
+  function scoreBarHtml(label, value) {
+    const pct = Math.max(0, Math.min(100, Number(value) || 0));
     return `
       <div class="score-item">
-        <div class="score-item-label">${SCORE_LABELS[key]}</div>
+        <div class="score-item-label">${label}</div>
         <div class="score-bar-track"><div class="score-bar-fill" style="width:${pct}%;"></div></div>
-        <div class="score-value">${value.toFixed(1)} / 10</div>
+        <div class="score-value">${Math.round(pct)} / 100</div>
+      </div>
+    `;
+  }
+
+  function assessmentHtml(label, value) {
+    return `
+      <div class="score-item">
+        <div class="score-item-label">${label}</div>
+        <div class="score-value">${window.CivicUI.escapeHtml(String(value || "N/A"))}</div>
       </div>
     `;
   }
@@ -114,6 +122,7 @@
   function renderReport(report) {
     const rec = window.CivicUI.recommendationMeta(report.recommendation);
     const riskTone = window.CivicUI.riskTone(report.risk_level);
+    const evidence = report.evidenceUsed || report.evidence_used || [];
 
     const html = `
       <div class="card" style="margin-bottom:20px;">
@@ -142,13 +151,14 @@
           </div>
           <div>
             <div style="font-size:0.82rem; color:var(--ink-soft); margin-bottom:4px;">AI Confidence</div>
-            <div class="mono" style="font-size:1.3rem; font-weight:700; color:var(--primary-dark);">${Math.round(report.scores.confidence * 100)}%</div>
+            <div class="mono" style="font-size:1.3rem; font-weight:700; color:var(--primary-dark);">${Math.round(report.scores.confidence)}%</div>
             <div style="font-size:0.78rem; color:var(--ink-soft); max-width:220px; margin-top:6px;">Reflects how much reliable nearby context Gemini had to reason with.</div>
           </div>
         </div>
 
         <div class="score-grid">
-          ${Object.keys(SCORE_LABELS).map((k) => scoreBarHtml(k, report.scores[k])).join("")}
+          ${scoreBarHtml("Accessibility", report.scores.accessibility)}
+          ${Object.keys(ASSESSMENT_LABELS).map((k) => assessmentHtml(ASSESSMENT_LABELS[k], report.scores[k])).join("")}
         </div>
 
         <div class="report-reason">
@@ -160,13 +170,17 @@
           <strong>Alternative:</strong> ${window.CivicUI.escapeHtml(report.alternative_suggestion)}
         </div>` : ""}
 
-        <button class="btn btn-outline btn-sm" id="saveToHistoryBtn">Save to History</button>
+        <button class="btn btn-outline btn-sm" id="saveToHistoryBtn">Saved to History</button>
       </div>
 
       <div class="card">
-        <h3 style="font-size:1rem; margin-bottom:16px;">Evidence — Nearby Infrastructure</h3>
+        <h3 style="font-size:1rem; margin-bottom:16px;">Evidence Used</h3>
+        <div class="evidence-list" style="margin-bottom:16px;">
+          ${evidence.map((item) => `<div class="evidence-item"><div>${window.CivicUI.escapeHtml(item)}</div></div>`).join("") || '<div class="evidence-item"><div>No OSM evidence cited.</div></div>'}
+        </div>
+        <h3 style="font-size:1rem; margin-bottom:16px;">Nearby Infrastructure</h3>
         <div class="evidence-list">
-          ${report.nearby_facilities.map(evidenceItemHtml).join("")}
+          ${report.nearby_facilities.map(evidenceItemHtml).join("") || '<div class="evidence-item"><div>No nearby infrastructure returned.</div></div>'}
         </div>
         <p style="font-size:0.76rem; color:var(--ink-soft); margin-top:14px;">${report.geo_context_note || "Source: OpenStreetMap (Nominatim + Overpass)."}</p>
       </div>
@@ -177,7 +191,7 @@
     container.style.display = "block";
 
     document.getElementById("saveToHistoryBtn").addEventListener("click", (e) => {
-      e.target.textContent = "Saved ✓";
+      e.target.textContent = "Saved";
       e.target.disabled = true;
     });
   }
@@ -218,14 +232,20 @@
       objective: objective || null,
     };
 
-    const [report] = await Promise.all([
-      window.CivicAPI.analyzeProposal(payload),
-      runLoadingSequence(),
-    ]);
-
-    document.getElementById("loadingPanel").style.display = "none";
-    document.getElementById("analyzeBtn").disabled = false;
-    renderReport(report);
+    try {
+      const [report] = await Promise.all([
+        window.CivicAPI.analyzeProposal(payload),
+        runLoadingSequence(),
+      ]);
+      renderReport(report);
+      document.dispatchEvent(new CustomEvent("civic:data-updated"));
+    } catch (err) {
+      document.getElementById("resultEmpty").style.display = "block";
+      alert(err.message || "Analysis failed. Please try again.");
+    } finally {
+      document.getElementById("loadingPanel").style.display = "none";
+      document.getElementById("analyzeBtn").disabled = false;
+    }
   }
 
   document.addEventListener("DOMContentLoaded", () => {

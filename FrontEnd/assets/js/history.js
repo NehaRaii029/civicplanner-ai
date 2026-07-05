@@ -74,16 +74,23 @@
 
       <div style="display:flex; align-items:center; gap:16px; margin-bottom:20px;">
         <div class="mono" style="font-size:2rem; font-weight:700; color:var(--primary-dark);">${p.scores.suitability}</div>
-        <div style="font-size:0.8rem; color:var(--ink-soft);">Suitability score<br/>Confidence: ${Math.round(p.scores.confidence * 100)}%</div>
+        <div style="font-size:0.8rem; color:var(--ink-soft);">Suitability score<br/>Confidence: ${Math.round(p.scores.confidence)}%</div>
       </div>
 
       <div class="score-grid">
-        ${["accessibility","community_benefit","environmental_impact","traffic_impact","economic_impact","cost_effectiveness"]
+        ${["accessibility"]
           .map((k) => `
             <div class="score-item">
               <div class="score-item-label">${k.replace(/_/g, " ")}</div>
-              <div class="score-bar-track"><div class="score-bar-fill" style="width:${(p.scores[k]/10)*100}%;"></div></div>
-              <div class="score-value">${p.scores[k].toFixed(1)} / 10</div>
+              <div class="score-bar-track"><div class="score-bar-fill" style="width:${p.scores[k]}%;"></div></div>
+              <div class="score-value">${Math.round(p.scores[k])} / 100</div>
+            </div>
+          `).join("")}
+        ${["community_benefit","environmental_impact","traffic_impact","economic_impact","cost_effectiveness"]
+          .map((k) => `
+            <div class="score-item">
+              <div class="score-item-label">${k.replace(/_/g, " ")}</div>
+              <div class="score-value">${window.CivicUI.escapeHtml(String(p.scores[k] || "N/A"))}</div>
             </div>
           `).join("")}
       </div>
@@ -92,6 +99,9 @@
       ${p.alternative_suggestion ? `<div class="alt-suggestion"><strong>Alternative:</strong> ${window.CivicUI.escapeHtml(p.alternative_suggestion)}</div>` : ""}
 
       <h3 style="font-size:0.95rem; margin: 20px 0 12px;">Evidence</h3>
+      <div class="evidence-list" style="margin-bottom:12px;">
+        ${(p.evidenceUsed || []).map((item) => `<div class="evidence-item"><div>${window.CivicUI.escapeHtml(item)}</div></div>`).join("") || '<div class="evidence-item"><div>No OSM evidence cited.</div></div>'}
+      </div>
       <div class="evidence-list">
         ${p.nearby_facilities.map((f) => `
           <div class="evidence-item">
