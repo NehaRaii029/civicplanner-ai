@@ -8,7 +8,8 @@
 (function () {
   "use strict";
 
-  const API_BASE_URL = window.CIVIC_API_BASE_URL || "http://localhost:5000";
+  const API_BASE_URL =
+    window.CIVIC_API_BASE_URL || "https://civicplanner-ai.onrender.com";
 
   const PROJECT_TYPES = [
     { id: "bus_stop", label: "Bus Stop", icon: "bus" },
